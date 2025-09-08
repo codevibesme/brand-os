@@ -1,4 +1,7 @@
 from fastapi import FastAPI
+from langchain_core.messages import HumanMessage
+from app.agents.agents import agent
+from app.schemas.agents import AgentState
 from app.schemas.main import HealthResponse
 
 app = FastAPI(
@@ -20,3 +23,21 @@ app = FastAPI(
 @app.get("/health", summary="Check the health of the server", response_model=HealthResponse)
 async def root():
     return HealthResponse(status="ok")
+
+@app.post('/{message}')
+async def process_message(message: str):
+    for update in agent.stream(
+        input=AgentState(
+            messages=[
+                HumanMessage(content=message)
+            ]
+        ),
+        config={
+            "configurable": {
+                "thread_id": 51
+            }
+        },
+        stream_mode='custom'
+    ):
+        print(update)
+        print('\n\n')
